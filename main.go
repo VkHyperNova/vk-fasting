@@ -18,7 +18,7 @@ const (
 	Cyan   = "\033[36m"
 	Gray   = "\033[37m"
 
-	timeLayout      = "02.01.06"
+	timeLayout      = "2.01.06"
 	driveLabel      = "VK DATA"
 	driveMountPoint = "/media/veikko/VK DATA"
 	file            = "fasting.json"

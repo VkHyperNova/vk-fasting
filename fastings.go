@@ -142,7 +142,7 @@ func promptField(label, def string) (string, error) {
 
 func promptTime(label, def string, required bool) (string, error) {
 	for {
-		val, err := promptField(label+" (YYYY-MM-DD HH:MM)", def)
+		val, err := promptField(label, def)
 		if err != nil {
 			return "", err
 		}
@@ -154,7 +154,38 @@ func promptTime(label, def string, required bool) (string, error) {
 			return "", nil
 		}
 		if _, err := time.ParseInLocation(timeLayout, val, time.Local); err != nil {
-			fmt.Println("Invalid format, use YYYY-MM-DD HH:MM.")
+			fmt.Println("Invalid date, use DD.MM.YY (e.g. 07.08.26).")
+			continue
+		}
+		return val, nil
+	}
+}
+
+func promptInt(label, def string) (string, error) {
+	for {
+		val, err := promptField(label, def)
+		if err != nil || val == "" {
+			return val, err
+		}
+		if n, err := strconv.Atoi(val); err != nil || n < 0 {
+			fmt.Println("Enter a whole number, e.g. 3.")
+			def = ""
+			continue
+		}
+		return val, nil
+	}
+}
+
+func promptNumber(label, def string) (string, error) {
+	for {
+		val, err := promptField(label, def)
+		if err != nil || val == "" {
+			return val, err
+		}
+		val = strings.Replace(val, ",", ".", 1)
+		if n, err := strconv.ParseFloat(val, 64); err != nil || !(n > 0 && n < 1000) {
+			fmt.Println("Enter a number, e.g. 106 or 106.6.")
+			def = ""
 			continue
 		}
 		return val, nil
@@ -171,26 +202,28 @@ func (f *Fastings) promptFastingInput(cur Fast) (Fast, error) {
 		if err != nil {
 			return Fast{}, err
 		}
-		end, err := promptTime("End", cur.END, false)
+		end, err := promptTime("End", cur.END, true)
 		if err != nil {
 			return Fast{}, err
 		}
 
-		cur.START, cur.END, cur.DURATION = start, end, ""
-		if end != "" {
-			s, _ := time.ParseInLocation(timeLayout, start, time.Local)
-			e, _ := time.ParseInLocation(timeLayout, end, time.Local)
-			if !e.After(s) {
-				fmt.Println("End must be after start.")
-				continue
-			}
-			d := e.Sub(s)
-			cur.DURATION = fmt.Sprintf("%dh%02dm", int(d.Hours()), int(d.Minutes())%60)
+		cur.START, cur.END = start, end
+
+		s, _ := time.ParseInLocation(timeLayout, start, time.Local)
+		e, _ := time.ParseInLocation(timeLayout, end, time.Local)
+		if e.After(s) {
+			break
 		}
-		break
+		fmt.Println("End must be after start.")
 	}
 
-	weight, err := promptField("Weight", cur.WEIGHT)
+	duration, err := promptInt("Duration", cur.DURATION)
+	if err != nil {
+		return Fast{}, err
+	}
+	cur.DURATION = duration
+
+	weight, err := promptNumber("Weight", cur.WEIGHT)
 	if err != nil {
 		return Fast{}, err
 	}
